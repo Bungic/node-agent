@@ -65,17 +65,18 @@ func TestContainerCallbackAsync_StandaloneDoesNotAcquirePodData(t *testing.T) {
 	}
 }
 
-// An empty entry of excludeNamespaces in the config file keeps standalone containers out, but not the host.
+// An empty entry of excludeNamespaces, in the config file or in the environment variable, keeps standalone containers out, but not the host.
 func TestContainerCallback_EmptyNamespaceExclusion(t *testing.T) {
 	for _, tt := range []struct {
-		file string
-		want []string
+		file, env string
+		want      []string
 	}{
-		{`{}`, []string{"standalone", armotypes.HostContainerID}},
-		{`{"excludeNamespaces": [""]}`, []string{armotypes.HostContainerID}},
+		{`{}`, "", []string{"standalone", armotypes.HostContainerID}},
+		{`{"excludeNamespaces": [""]}`, "", []string{armotypes.HostContainerID}},
+		{`{"excludeNamespaces": ["monitoring"]}`, "kube-system,", []string{armotypes.HostContainerID}},
 	} {
-		t.Run(tt.file, func(t *testing.T) {
-			t.Setenv("EXCLUDENAMESPACES", "")
+		t.Run(tt.file+tt.env, func(t *testing.T) {
+			t.Setenv("EXCLUDENAMESPACES", tt.env)
 			t.Setenv("INCLUDENAMESPACES", "")
 			viper.Reset()
 			t.Cleanup(viper.Reset)

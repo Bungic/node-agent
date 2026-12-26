@@ -67,7 +67,7 @@ func TestNamespaceListsFromTheEnvironment(t *testing.T) {
 	}{
 		{"exclude with spaces", "", "kube-system, monitoring ,\tlogging", []string{"kube-system", "monitoring", "logging"}, []string{"default", ""}},
 		{"include with spaces", "production, staging", "", []string{"default", ""}, []string{"production", "staging"}},
-		{"exclude with an empty entry", "", "kube-system, ,", []string{"kube-system"}, []string{"default", ""}},
+		{"exclude with an empty entry", "", "kube-system, ,", []string{"kube-system", ""}, []string{"default"}},
 		{"include with an empty entry", "production, ,", "", []string{"default"}, []string{"production"}},
 		{"include without a name", " , ", "kube-system", []string{"kube-system", "default", ""}, nil},
 	} {
@@ -127,8 +127,8 @@ func TestBlankNamespaceListWarning(t *testing.T) {
 	assert.Contains(t, string(data), "it matches no named namespace")
 }
 
-// An empty entry in the file excludes the objects that have no namespace. It must not get lost in an upgrade.
-func TestBlankExcludeNamespacesInTheFile(t *testing.T) {
+// An empty entry excludes the objects that have no namespace. It must not get lost in an upgrade.
+func TestBlankExcludeNamespaces(t *testing.T) {
 	for _, tt := range []struct {
 		file, env string
 		unnamed   bool // monitored: an object without a namespace
@@ -138,7 +138,10 @@ func TestBlankExcludeNamespacesInTheFile(t *testing.T) {
 		{`{"excludeNamespaces": "kube-system,"}`, "", false},
 		{`{"excludeNamespaces": ["kube-system"]}`, "", true},
 		{`{"excludeNamespaces": []}`, "", true},
-		{`{"excludeNamespaces": [""]}`, "kube-system,", true}, // the variable replaces the list of the file
+		// the variable replaces the list of the file
+		{`{"excludeNamespaces": ["monitoring"]}`, "kube-system,", false},
+		{`{"excludeNamespaces": [""]}`, "kube-system", true},
+		{`{}`, "kube-system,", false},
 	} {
 		t.Run(tt.file+tt.env, func(t *testing.T) {
 			cfg := loadWithEnv(t, tt.file, map[string]string{"EXCLUDENAMESPACES": tt.env})

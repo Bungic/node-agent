@@ -771,10 +771,6 @@ func (c *Config) normalizeLists() {
 			}
 		}
 	}
-	// In the file, "" excludes the objects that have no namespace. In the variable, it is only a stray comma.
-	if os.Getenv("EXCLUDENAMESPACES") != "" {
-		c.ExcludeNamespaces = slices.DeleteFunc(c.ExcludeNamespaces, blank)
-	}
 	// An include list without any name still includes no namespace. Without the list, all would be monitored.
 	if len(c.IncludeNamespaces) > 0 && !slices.ContainsFunc(c.IncludeNamespaces, func(name string) bool { return !blank(name) }) {
 		logger.L().Warning("includeNamespaces has only blank entries, so it matches no named namespace")
